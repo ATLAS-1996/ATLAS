@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ATLAS Streaming</title>
+  <script src="https://jsdelivr.net"></script>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    :root { --bg: #07090e; --surface: #111522; --surface-2: #1a2033; --accent: #e50914; --text: #f9fafb; --muted: #9ca3af; --border: rgba(255,255,255,0.08); }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); overflow-x: hidden; }
+    .hidden { display: none !important; }
+    #authScreen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: radial-gradient(circle at top, #17203a 0%, #07090e 70%); }
+    .auth-box { width: 100%; max-width: 400px; background: rgba(17,21,34,0.95); border: 1px solid var(--border); border-radius: 16px; padding: 28px 22px; }
+    .brand { font-size: 2rem; font-weight: 900; letter-spacing: 3px; color: var(--accent); text-align: center; }
+    .brand span { color: #fff; font-weight: 300; font-size: 0.85rem; display: block; letter-spacing: 5px; margin-top: 2px; }
+    .auth-tabs { display: flex; gap: 8px; margin: 20px 0 16px; background: var(--bg); padding: 4px; border-radius: 10px; }
+    .auth-tabs button { flex: 1; padding: 9px; border: none; border-radius: 8px; background: transparent; color: var(--muted); font-weight: 600; cursor: pointer; }
+    .auth-tabs button.active { background: var(--surface-2); color: #fff; }
+    .input-group { margin-bottom: 12px; }
+    .input-group label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 5px; }
+    .input-group input { width: 100%; padding: 11px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: #fff; font-size: 0.95rem; outline: none; }
+    .btn-primary { width: 100%; padding: 12px; border: none; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 700; font-size: 1rem; cursor: pointer; margin-top: 6px; }
+    .btn-guest { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--muted); font-size: 0.85rem; cursor: pointer; margin-top: 10px; }
+    #profileScreen { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding: 20px; text-align: center; }
+    .profiles-row { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; }
+    .profile-item { width: 96px; cursor: pointer; }
+    .profile-avatar { width: 88px; height: 88px; border-radius: 16px; margin: 0 auto 8px; display: flex; align-items: center; justify-content: center; font-size: 2.3rem; }
+    .navbar { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 4%; background: rgba(7,9,14,0.95); border-bottom: 1px solid var(--border); }
+    .nav-logo { font-size: 1.3rem; font-weight: 900; letter-spacing: 2px; color: var(--accent); cursor: pointer; }
+    .nav-menu { display: flex; gap: 6px; overflow-x: auto; }
+    .nav-menu button { background: none; border: none; color: var(--muted); font-size: 0.84rem; font-weight: 600; padding: 6px 10px; border-radius: 20px; white-space: nowrap; cursor: pointer; }
+    .nav-menu button.active { background: #fff; color: #000; }
+    .profile-pill { background: var(--surface-2); border: 1px solid var(--border); color: #fff; padding: 5px 10px; border-radius: 20px; font-size: 0.8rem; cursor: pointer; white-space: nowrap; }
+    main { padding-top: 64px; padding-bottom: 50px; }
+    .hero { position: relative; height: 45vh; min-height: 280px; display: flex; align-items: flex-end; padding: 24px 4%; background-size: cover; background-position: center; }
+    .hero::before { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, var(--bg) 5%, rgba(7,9,14,0.4) 60%, rgba(7,9,14,0.7) 100%); }
+    .hero-info { position: relative; z-index: 2; max-width: 560px; }
+    .hero-tag { display: inline-block; background: var(--accent); color: #fff; font-size: 0.7rem; font-weight: 800; padding: 3px 8px; border-radius: 4px; margin-bottom: 8px; }
+    .hero-info h1 { font-size: 1.7rem; margin-bottom: 8px; }
+    .hero-info p { color: #d1d5db; font-size: 0.88rem; margin-bottom: 14px; }
+    .btn-play { background: #fff; color: #000; border: none; padding: 10px 18px; border-radius: 8px; font-weight: 800; font-size: 0.9rem; cursor: pointer; }
+    .row { padding: 18px 4% 4px; }
+    .row h2 { font-size: 1.08rem; margin-bottom: 10px; }
+    .carousel { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 10px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+    .card { flex: 0 0 155px; background: var(--surface); border-radius: 10px; overflow: hidden; border: 1px solid var(--border); cursor: pointer; }
+    .grid .card { flex: unset; }
+    .card-img { height: 105px; background: var(--surface-2); background-size: cover; background-position: center; padding: 6px; display: flex; align-items: flex-end; }
+    .card-badge { background: rgba(0,0,0,0.8); font-size: 0.65rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
+    .card-info { padding: 9px; }
+    .card-title { font-size: 0.85rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .modal { position: fixed; inset: 0; z-index: 300; background: rgba(0,0,0,0.94); display: none; align-items: center; justify-content: center; padding: 10px; }
+    .modal.open { display: flex; }
+    .modal-card { width: 100%; max-width: 850px; max-height: 92vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+    .modal-top { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+    .video-box { width: 100%; aspect-ratio: 16/9; background: #000; }
+    .video-box video { width: 100%; height: 100%; }
+    .modal-details { padding: 16px; }
+    .ep-list { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .ep-item { display: flex; justify-content: space-between; align-items: center; background: var(--surface-2); padding: 10px 12px; border-radius: 8px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div id="authScreen">
+    <div class="auth-box">
+      <div class="brand">ATLAS<span>STREAMING</span></div>
+      <div class="auth-tabs">
+        <button id="tabLoginBtn" class="active" onclick="switchAuthMode('login')">Entrar</button>
+        <button id="tabRegBtn" onclick="switchAuthMode('register')">Criar Conta</button>
+      </div>
+      <div class="input-group"><label>E-mail</label><input type="email" id="authEmail" placeholder="seuemail@exemplo.com" /></div>
+      <div class="input-group"><label>Senha (mínimo 6 dígitos)</label><input type="password" id="authPass" placeholder="••••••" /></div>
+      <button class="btn-primary" id="authSubmitBtn" onclick="handleAuth()">Entrar no ATLAS</button>
+      <button class="btn-guest" onclick="enterAsGuest()">Entrar como Visitante</button>
+      <p id="authMsg" style="font-size:0.8rem; color:#f87171; text-align:center; margin-top:10px;"></p>
+    </div>
+  </div>
+  <div id="profileScreen" class="hidden">
+    <div><div class="brand" style="font-size:1.6rem;">ATLAS</div><h2 style="margin-top:10px; font-weight:500;">Quem está assistindo?</h2></div>
+    <div class="profiles-row">
+      <div class="profile-item" onclick="chooseProfile('Principal', '🎬', false)"><div class="profile-avatar" style="background:#2563eb;">🎬</div><div>Principal</div></div>
+      <div class="profile-item" onclick="chooseProfile('Família', '🍿', false)"><div class="profile-avatar" style="background:#e50914;">🍿</div><div>Família</div></div>
+      <div class="profile-item" onclick="chooseProfile('Infantil', '🧸', true)"><div class="profile-avatar" style="background:#10b981;">🧸</div><div>Infantil</div></div>
+    </div>
+  </div>
+
+  <div id="appScreen" class="hidden">
+    <header class="navbar">
+      <div class="nav-logo" onclick="setCategory('home')">ATLAS</div>
+      <nav class="nav-menu">
+        <button class="active" data-cat="home" onclick="setCategory('home')">Início</button>
+        <button data-cat="live" onclick="setCategory('live')">TV ao Vivo</button>
+        <button data-cat="movie" onclick="setCategory('movie')">Filmes</button>
+        <button data-cat="series" onclick="setCategory('series')">Séries</button>
+        <button data-cat="anime" onclick="setCategory('anime')">Animes</button>
+        <button data-cat="kids" onclick="setCategory('kids')">Desenhos</button>
+      </nav>
+      <button class="profile-pill" id="profileBadge" onclick="backToProfiles()">🎬 Principal</button>
+    </header>
+    <main id="homeView">
+      <section class="hero" id="heroSection">
+        <div class="hero-info">
+          <span class="hero-tag" id="heroTag">DESTAQUE</span>
+          <h1 id="heroTitle">ATLAS Streaming</h1>
+          <p id="heroDesc">Carregando catálogo...</p>
+          <button class="btn-play" id="heroPlay">▶ Assistir Agora</button>
+        </div>
+      </section>
+      <div class="row"><h2>🔴 TV ao Vivo</h2><div class="carousel" id="rowLive"></div></div>
+      <div class="row"><h2>🎬 Filmes</h2><div class="carousel" id="rowMovies"></div></div>
+      <div class="row"><h2>📺 Séries</h2><div class="carousel" id="rowSeries"></div></div>
+      <div class="row"><h2>⚔️ Animes</h2><div class="carousel" id="rowAnime"></div></div>
+      <div class="row"><h2>🧸 Desenhos Infantis</h2><div class="carousel" id="rowKids"></div></div>
+    </main>
+    <div id="gridView" class="row hidden">
+      <h2 id="gridHeading" style="font-size:1.3rem; margin-bottom:14px;">Categoria</h2>
+      <div class="grid" id="gridContainer"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="playerModal">
+    <div class="modal-card">
+      <div class="modal-top">
+        <div><h3 id="mTitle">Título</h3><span id="mSub" style="font-size:0.78rem; color:var(--muted);"></span></div>
+        <button style="background:rgba(255,255,255,0.15); color:#fff; border:none; padding:6px 12px; border-radius:8px; cursor:pointer;" onclick="closeModal()">✕ Fechar</button>
+      </div>
+      <div class="video-box"><video id="videoEl" controls playsinline></video></div>
+      <div class="modal-details">
+        <span id="playerMsg" style="font-size:0.82rem; color:#10b981;">Pronto</span>
+        <p id="mDesc" style="margin-top:8px; font-size:0.9rem; color:#d1d5db;"></p>
+        <div id="episodesBox" class="ep-list hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVoemd4d2hwZWJiZ2Z6bmlmZ3RzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0OTQyNTksImV4cCI6MjExNDA3MDI1OX0.SSWbkWV8XLC_HUjJ7JM45XYKEsdrBjLL5Vxfne8kvPY';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const DEMO_ITEMS = [
+      { id: 'd1', titulo: 'TV Brasil (Ao Vivo)', tipo: 'live', categoria: 'TV Aberta', classificacao: 'L', sinopse: 'Transmissão oficial ao vivo da TV Brasil.', capa_url: 'https://unsplash.com', video_url: 'https://ebc.com.br' },
+      { id: 'd2', titulo: 'NASA TV (Ao Vivo)', tipo: 'live', categoria: 'Ciência & Espaço', classificacao: 'L', sinopse: 'Transmissão oficial da estação espacial.', capa_url: 'https://unsplash.com', video_url: 'https://akamaized.net' },
+      { id: 'd3', titulo: 'Sintel — O Guerreiro e o Dragão', tipo: 'movie', categoria: 'Ação / Fantasia', classificacao: '12', sinopse: 'Uma guerreira enfrenta perigos para salvar seu dragão.', capa_url: 'https://unsplash.com', video_url: 'https://googleapis.com' },
+      { id: 'd4', titulo: 'Tears of Steel', tipo: 'movie', categoria: 'Ficção Científica', classificacao: '12', sinopse: 'Batalha futurista entre humanos e robôs.', capa_url: 'https://unsplash.com', video_url: 'https://googleapis.com' },
+      { id: 'd5', titulo: 'Big Buck Bunny', tipo: 'kids', categoria: 'Animação Infantil', classificacao: 'L', sinopse: 'As aventuras de um coelho gigante na floresta.', capa_url: 'https://unsplash.com', video_url: 'https://googleapis.com' }
+    ];
+
+    let authMode = 'login', isKidsProfile = false, allCatalog = [], hls = null;
+
+    function switchAuthMode(mode) {
+      authMode = mode;
+      document.getElementById('tabLoginBtn').classList.toggle('active', mode === 'login');
+      document.getElementById('tabRegBtn').classList.toggle('active', mode === 'register');
+      document.getElementById('authSubmitBtn').textContent = mode === 'login' ? 'Entrar no ATLAS' : 'Criar Minha Conta';
+      document.getElementById('authMsg').textContent = '';
+    }
+
+    async function handleAuth() {
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPass').value.trim();
+      const msg = document.getElementById('authMsg');
+      if (!email || password.length < 6) { msg.textContent = 'Digite um e-mail válido e senha com 6 dígitos.'; return; }
+      msg.style.color = '#9ca3af'; msg.textContent = 'Conectando...';
+      const { error } = authMode === 'login' ? await sb.auth.signInWithPassword({ email, password }) : await sb.auth.signUp({ email, password });
+      if (error) { msg.style.color = '#f87171'; msg.textContent = 'Erro: ' + error.message; }
+      else { document.getElementById('authScreen').classList.add('hidden'); document.getElementById('profileScreen').classList.remove('hidden'); }
+    }
+
+    function enterAsGuest() {
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('profileScreen').classList.remove('hidden');
+    }
+
+    async function chooseProfile(name, icon, kids) {
+      isKidsProfile = kids;
+      document.getElementById('profileScreen').classList.add('hidden');
+      document.getElementById('appScreen').classList.remove('hidden');
+      document.getElementById('profileBadge').textContent = `${icon} ${name}`;
+      const { data, error } = await sb.from('conteudos').select('*').order('created_at', { ascending: false });
+      allCatalog = (!error && data && data.length > 0) ? data : DEMO_ITEMS;
+      renderHome();
+    }
+
+    function backToProfiles() {
+      document.getElementById('appScreen').classList.add('hidden');
+      document.getElementById('profileScreen').classList.remove('hidden');
+    }
+
+    function getFiltered() {
+      return isKidsProfile ? allCatalog.filter(i => i.classificacao === 'L' || i.tipo === 'kids') : allCatalog;
+    }
+
+    function makeCard(item) {
+      return `<div class="card" onclick="openItem('${item.id}')"><div class="card-img" style="background-image:url('${item.capa_url || 'https://unsplash.com'}')"><span class="card-badge">${item.tipo === 'live' ? '🔴 AO VIVO' : (item.classificacao || 'L')}</span></div><div class="card-info"><div class="card-title">${item.titulo}</div><div class="card-sub">${item.categoria || item.tipo}</div></div></div>`;
+    }
+
+    function renderHome() {
+      const items = getFiltered();
+      const hero = items.find(i => i.tipo === 'movie') || items[0];
+      if (hero) {
+        document.getElementById('heroSection').style.backgroundImage = `url('${hero.capa_url}')`;
+        document.getElementById('heroTag').textContent = hero.tipo === 'live' ? 'AO VIVO' : 'DESTAQUE ATLAS';
+        document.getElementById('heroTitle').textContent = hero.titulo;
+        document.getElementById('heroDesc').textContent = hero.sinopse || '';
+        document.getElementById('heroPlay').onclick = () => openItem(hero.id);
+      }
+      const empty = '<p style="color:var(--muted); font-size:0.85rem;">Em breve.</p>';
+      document.getElementById('rowLive').innerHTML = items.filter(i => i.tipo === 'live').map(makeCard).join('') || empty;
+      document.getElementById('rowMovies').innerHTML = items.filter(i => i.tipo === 'movie').map(makeCard).join('') || empty;
+      document.getElementById('rowSeries').innerHTML = items.filter(i => i.tipo === 'series').map(makeCard).join('') || empty;
+      document.getElementById('rowAnime').innerHTML = items.filter(i => i.tipo === 'anime').map(makeCard).join('') || empty;
+      document.getElementById('rowKids').innerHTML = items.filter(i => i.tipo === 'kids').map(makeCard).join('') || empty;
+    }
+
+    function setCategory(cat) {
+      document.querySelectorAll('.nav-menu button').forEach(b => b.classList.toggle('active', b.dataset.cat === cat));
